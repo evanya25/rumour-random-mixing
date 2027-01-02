@@ -3,8 +3,9 @@ import numpy as np
 IGNORANT, SPREADER, STIFLER = 0, 1, 2
 
 
-def run_once(N, S0, p, k, seed, max_days=10_000):
-    """Simulate one run. Returns arrays I, S, R with one entry per day (day 0 first)."""
+def run_once(N, S0, p, k, seed, max_days=10_000, record_states=False):
+    """Simulate one run. Returns arrays I, S, R with one entry per day (day 0 first).
+    With record_states=True it also returns the state of every person on every day."""
     rng = np.random.default_rng(seed)
 
     state = np.zeros(N, dtype=np.int8)                 # everyone starts ignorant
@@ -12,6 +13,7 @@ def run_once(N, S0, p, k, seed, max_days=10_000):
     state[starters] = SPREADER
 
     I, S, R = [N - S0], [S0], [0]                      # day 0
+    snapshots = [state.copy()] if record_states else None
 
     for day in range(max_days):
         spreaders_today = np.flatnonzero(state == SPREADER)
@@ -35,7 +37,11 @@ def run_once(N, S0, p, k, seed, max_days=10_000):
         I.append(int(np.sum(state == IGNORANT)))
         S.append(int(np.sum(state == SPREADER)))
         R.append(int(np.sum(state == STIFLER)))
+        if record_states:
+            snapshots.append(state.copy())
 
+    if record_states:
+        return np.array(I), np.array(S), np.array(R), np.array(snapshots)
     return np.array(I), np.array(S), np.array(R)
 
 
